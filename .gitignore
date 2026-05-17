@@ -1,0 +1,9 @@
+data/
+__pycache__/
+*.pyc
+.streamlit/
+venv/
+.env
+*.db
+*.sqlite
+*.log

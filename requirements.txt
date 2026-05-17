@@ -1,0 +1,10 @@
+streamlit>=1.36.0
+akshare>=1.14.0
+yfinance>=0.2.40
+pandas>=2.0.0
+pandas-ta>=0.4.67b0
+plotly>=5.18.0
+mplfinance>=0.12.10b0
+matplotlib>=3.8.0
+pyperclip>=1.8.2
+pytest>=8.0.0
