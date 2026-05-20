@@ -2,16 +2,34 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>轻舟股票分析</title>
-<meta http-equiv="refresh" content="0;url=https://848b98cad784b1.lhr.life">
-<script>location.replace("https://848b98cad784b1.lhr.life");</script>
 <style>
 body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#0E1117;color:#EDEDED;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}
-a{color:#26A69A;font-size:18px}
+.loading{text-align:center}
+.spinner{width:36px;height:36px;border:3px solid #1A1D24;border-top-color:#26A69A;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+a{color:#26A69A;font-size:16px;word-break:break-all}
+.url{font-size:13px;color:#666;margin-top:12px}
 </style>
 </head>
 <body>
-<a href="https://848b98cad784b1.lhr.life">正在跳转到轻舟股票分析...</a>
+<div class="loading">
+<div class="spinner"></div>
+<div>正在连接轻舟股票分析...</div>
+<div class="url" id="url"></div>
+</div>
+<script>
+(async function(){
+  try {
+    var r = await fetch('https://raw.githubusercontent.com/wzb-bob/stocklite/master/tunnel_url.txt?_=' + Date.now());
+    var url = (await r.text()).trim();
+    document.getElementById('url').textContent = url;
+    if (url && url.startsWith('https://')) location.replace(url);
+  } catch(e) {
+    document.querySelector('.loading').innerHTML = '<div>连接失败，请稍后重试</div><div class="url" style="margin-top:16px">如果持续失败，请直接访问最新地址</div>';
+  }
+})();
+</script>
 </body>
 </html>
