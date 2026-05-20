@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite
+*.log
+.git/
+.gitignore
+.streamlit/
+venv/
+.env
+*.md
+.DS_Store
+Thumbs.db

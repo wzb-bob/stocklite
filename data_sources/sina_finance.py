@@ -6,6 +6,8 @@ import pandas as pd
 import requests
 from datetime import datetime
 
+from utils.logger import log_warning
+
 
 SINA_REALTIME_URL = "http://hq.sinajs.cn/list={codes}"
 SINA_KLINE_URL = ("http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
@@ -45,7 +47,8 @@ def get_sina_realtime(codes: list) -> dict:
         r = s.get(url, headers=HEADERS, timeout=5)
         r.encoding = "gbk"
         text = r.text
-    except Exception:
+    except Exception as e:
+        log_warning("sina_finance", f"get_sina_realtime: {e}")
         return {}
 
     results = {}
@@ -86,7 +89,8 @@ def get_sina_kline(code: str, period: str = "daily", count: int = 250) -> pd.Dat
         s.trust_env = False
         r = s.get(url, headers=HEADERS, timeout=10)
         data = r.json()
-    except Exception:
+    except Exception as e:
+        log_warning("sina_finance", f"get_sina_kline: {e}")
         return pd.DataFrame()
 
     if not data or not isinstance(data, list):
@@ -103,7 +107,8 @@ def get_sina_kline(code: str, period: str = "daily", count: int = 250) -> pd.Dat
                 "收盘": _float(item.get("close")),
                 "成交量": _float(item.get("volume")),
             })
-        except Exception:
+        except Exception as e:
+            log_warning("sina_finance", f"get_sina_kline parse item: {e}")
             continue
 
     df = pd.DataFrame(rows)
@@ -146,7 +151,8 @@ def get_sina_realtime_hk(code: str) -> dict:
         r = s.get(f"http://hq.sinajs.cn/list=hk{code}", headers=HEADERS, timeout=5)
         r.encoding = "gbk"
         text = r.text
-    except Exception:
+    except Exception as e:
+        log_warning("sina_finance", f"get_sina_realtime_hk: {e}")
         return {}
 
     m = re.search(rf'var hq_str_hk{code}="([^"]*)"', text)
@@ -187,7 +193,8 @@ def get_sina_realtime_us(code: str) -> dict:
         r = s.get(f"http://hq.sinajs.cn/list=gb_{cl}", headers=HEADERS, timeout=5)
         r.encoding = "gbk"
         text = r.text
-    except Exception:
+    except Exception as e:
+        log_warning("sina_finance", f"get_sina_realtime_us: {e}")
         return {}
 
     m = re.search(rf'var hq_str_gb_{cl}="([^"]*)"', text)
@@ -255,7 +262,8 @@ def get_sina_realtime_indices(codes: list = None) -> dict:
         r = s.get(url, headers=HEADERS, timeout=5)
         r.encoding = "gbk"
         text = r.text
-    except Exception:
+    except Exception as e:
+        log_warning("sina_finance", f"get_sina_realtime_indices: {e}")
         return {}
 
     results = {}

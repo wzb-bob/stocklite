@@ -9,6 +9,8 @@ import requests
 import pandas as pd
 from datetime import datetime
 
+from utils.logger import log_warning
+
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     "Referer": "https://news.10jqka.com.cn",
@@ -98,7 +100,8 @@ def fetch_realtime_news(count: int = 30) -> list:
             ts = item.get("ctime", "")
             try:
                 ts_str = datetime.fromtimestamp(int(ts)).strftime("%H:%M") if ts else ""
-            except Exception:
+            except Exception as e:
+                log_warning("news", f"fetch_realtime_news timestamp parse: {e}")
                 ts_str = str(ts) if ts else ""
 
             # Extract linked stocks from API
@@ -123,7 +126,8 @@ def fetch_realtime_news(count: int = 30) -> list:
                 break
 
         return results
-    except Exception:
+    except Exception as e:
+        log_warning("news", f"fetch_realtime_news: {e}")
         return []
 
 
@@ -145,7 +149,8 @@ def get_stock_announcements(code: str, count: int = 10) -> list:
                 "type": item.get("type_name", "公告"),
             })
         return results
-    except Exception:
+    except Exception as e:
+        log_warning("news", f"get_stock_announcements: {e}")
         return []
 
 

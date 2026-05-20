@@ -6,8 +6,16 @@ from data_sources.news import (
     fetch_realtime_news, analyze_news_batch, generate_market_summary,
     get_stock_announcements,
 )
+from core.membership import is_pro
+from core.auth import is_logged_in
+from core.llm import is_ai_available, news_analysis as llm_news_analysis
+from utils.ui_components import render_mobile_nav, render_mobile_nav_bar
 
 st.set_page_config(page_title="StockLite · 金融情报", page_icon="📡", layout="wide")
+
+if not is_logged_in():
+    st.warning("请先登录")
+    st.stop()
 
 st.markdown("""
 <style>
@@ -147,43 +155,68 @@ else:
                     st.caption(content[:200] + ("..." if len(content) > 200 else ""))
 
                 with st.expander("🤖 AI 分析", expanded=False):
-                    st.markdown(f"**{a.get('summary', '')}**")
-                    st.caption(imp.get('description', ''))
+                    if is_pro():
+                        st.markdown(f"**{a.get('summary', '')}**")
+                        st.caption(imp.get('description', ''))
 
-                    sectors = a.get("sectors", [])
-                    if sectors:
-                        sec_cols = st.columns(len(sectors[:5]))
-                        for i, sec_tuple in enumerate(sectors[:5]):
-                            if isinstance(sec_tuple, (list, tuple)) and len(sec_tuple) == 2:
-                                sec_name, sec_conf = sec_tuple
-                            else:
-                                continue
-                            with sec_cols[i]:
+                        sectors = a.get("sectors", [])
+                        if sectors:
+                            sec_cols = st.columns(len(sectors[:5]))
+                            for i, sec_tuple in enumerate(sectors[:5]):
+                                if isinstance(sec_tuple, (list, tuple)) and len(sec_tuple) == 2:
+                                    sec_name, sec_conf = sec_tuple
+                                else:
+                                    continue
+                                with sec_cols[i]:
+                                    st.markdown(
+                                        f"<small style='color:#999;background:rgba(255,255,255,0.04);padding:2px 8px;border-radius:6px;'>{sec_name} {sec_conf:.0%}</small>",
+                                        unsafe_allow_html=True,
+                                    )
+
+                        linked = art.get("linked_stocks", [])
+                        codes = a.get("related_codes", [])
+                        if linked:
+                            st.caption("关联股票: " + " · ".join(f"{ls['name']}({ls['code']})" for ls in linked[:5]))
+                        elif codes:
+                            st.caption("提取代码: " + " · ".join(codes[:5]))
+
+                        key_signals = a.get("key_signals", [])
+                        if key_signals:
+                            st.caption("关键信号: " + " · ".join(key_signals[:5]))
+
+                        # Claude deep-dive button
+                        if is_ai_available():
+                            if st.button("🤖 Claude 深度解读", key=f"claude_deep_{art.get('title','')[:20]}"):
+                                with st.spinner("Claude 正在分析..."):
+                                    news_text = f"{art.get('title','')} {art.get('content','')}"
+                                    claude_insight = llm_news_analysis(news_text, a)
+                                    if claude_insight:
+                                        st.session_state[f"claude_news_{art.get('title','')[:20]}"] = claude_insight
+                                    else:
+                                        st.warning("Claude API 暂时不可用")
+                            cached_insight = st.session_state.get(f"claude_news_{art.get('title','')[:20]}", "")
+                            if cached_insight:
                                 st.markdown(
-                                    f"<small style='color:#999;background:rgba(255,255,255,0.04);padding:2px 8px;border-radius:6px;'>{sec_name} {sec_conf:.0%}</small>",
+                                    f"<div style='background:rgba(38,166,154,0.06);border-left:3px solid #26A69A;"
+                                    f"padding:10px 14px;border-radius:0 8px 8px 0;margin:8px 0;font-size:0.85rem;'>"
+                                    f"<span style='color:#26A69A;font-weight:600;'>Claude 解读</span><br>"
+                                    f"{cached_insight}</div>",
                                     unsafe_allow_html=True,
                                 )
 
-                    linked = art.get("linked_stocks", [])
-                    codes = a.get("related_codes", [])
-                    if linked:
-                        st.caption("关联股票: " + " · ".join(f"{ls['name']}({ls['code']})" for ls in linked[:5]))
-                    elif codes:
-                        st.caption("提取代码: " + " · ".join(codes[:5]))
-
-                    key_signals = a.get("key_signals", [])
-                    if key_signals:
-                        st.caption("关键信号: " + " · ".join(key_signals[:5]))
-
-                    bar_color_hex = dir_color.get(s.get('direction', 'neutral'), "#FFA726")
-                    conf_pct = a.get('confidence', 0.5)
-                    st.caption(f"AI 信心: {conf_pct:.0%}")
-                    st.markdown(
-                        f"<div style='height:6px;border-radius:3px;background:rgba(255,255,255,0.06);'>"
-                        f"<div style='width:{conf_pct*100}%;height:100%;border-radius:3px;background:{bar_color_hex};'></div>"
-                        f"</div>",
-                        unsafe_allow_html=True,
-                    )
+                        bar_color_hex = dir_color.get(s.get('direction', 'neutral'), "#FFA726")
+                        conf_pct = a.get('confidence', 0.5)
+                        st.caption(f"AI 信心: {conf_pct:.0%}")
+                        st.markdown(
+                            f"<div style='height:6px;border-radius:3px;background:rgba(255,255,255,0.06);'>"
+                            f"<div style='width:{conf_pct*100}%;height:100%;border-radius:3px;background:{bar_color_hex};'></div>"
+                            f"</div>",
+                            unsafe_allow_html=True,
+                        )
+                    else:
+                        st.info("🔒 AI深度分析为**专业版功能**。升级后解锁每条新闻的AI解读、板块影响、关联股票分析。")
+                        if st.button("🚀 升级查看AI分析", type="primary", key=f"upgrade_news_{art.get('title', '')[:15]}"):
+                            st.switch_page("pages/08_upgrade.py")
         except Exception as e:
             st.error(f"渲染新闻卡片失败: {e}")
 
@@ -209,4 +242,7 @@ except Exception as e:
     st.error(f"公告模块渲染失败: {e}")
 
 st.divider()
-st.caption("StockLite 金融情报 · AI 新闻分析基于规则引擎 · 仅供参考 · 不构成投资建议")
+st.caption("StockLite 金融情报 · NLP 情感分析引擎 · 仅供参考 · 不构成投资建议")
+
+render_mobile_nav()
+render_mobile_nav_bar(current="news")

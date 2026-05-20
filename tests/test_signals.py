@@ -24,9 +24,11 @@ def test_compute_signal_stars_range():
 
 def test_interpret_signal_returns_reasons():
     df = make_bullish_kline()
-    stars, reasons = interpret_signal(df, "balanced")
+    stars, reasons, action = interpret_signal(df, "balanced")
     assert isinstance(stars, int)
     assert len(reasons) > 0
+    assert "direction" in action
+    assert "stop_loss_pct" in action
 
 
 def test_empty_data():

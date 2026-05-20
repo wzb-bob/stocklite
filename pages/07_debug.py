@@ -8,8 +8,13 @@ from data_sources.a_share import get_a_share_kline, get_a_share_realtime
 from data_sources.hk_share import get_hk_realtime, get_hk_kline
 from data_sources.us_share import get_us_realtime, get_us_kline
 from utils.indicators import compute_all_indicators
+from core.auth import is_logged_in
 from utils.validators import detect_market, normalize_code
 from utils.formatters import get_currency_symbol
+
+if not is_logged_in():
+    st.warning("请先登录")
+    st.stop()
 
 code = st.text_input("输入股票代码", placeholder="600519", value=st.session_state.get("selected_stock", "") or "")
 

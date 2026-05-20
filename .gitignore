@@ -7,3 +7,20 @@ venv/
 *.db
 *.sqlite
 *.log
+
+# Sensitive / generated
+activation_codes.txt
+certbot/
+
+# Non-StockLite temp files
+marketing.txt
+auto_post_xueqiu.py
+auto_pyautogui_post.py
+build_webdrama.py
+gen_webdrama_voice.py
+generate_video.py
+create_promo_images.py
+video_assets/
+video_output/
+screenshots/
+预热文案_完整版.txt

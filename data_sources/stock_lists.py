@@ -3,6 +3,7 @@ import time
 import pandas as pd
 import requests
 import threading
+from utils.logger import log_warning
 
 # ============================================================
 # Popular stock lists (hardcoded, always available)
@@ -174,7 +175,8 @@ def _fetch_full_a_shares() -> list:
                         added += 1
                 if added == 0:
                     break
-            except Exception:
+            except Exception as e:
+                log_warning("stock_lists", f"分页获取股票列表失败(page={page}): {e}")
                 break
 
     return all_stocks
