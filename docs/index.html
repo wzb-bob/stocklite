@@ -16,19 +16,43 @@ a{color:#26A69A;font-size:16px;word-break:break-all}
 <body>
 <div class="loading">
 <div class="spinner"></div>
-<div>正在连接轻舟股票分析...</div>
+<div id="status">正在连接轻舟股票分析...</div>
 <div class="url" id="url"></div>
 </div>
 <script>
 (async function(){
+  var urls = [];
   try {
     var r = await fetch('https://raw.githubusercontent.com/wzb-bob/stocklite/master/tunnel_url.txt?_=' + Date.now());
-    var url = (await r.text()).trim();
-    document.getElementById('url').textContent = url;
-    if (url && url.startsWith('https://')) location.replace(url);
-  } catch(e) {
-    document.querySelector('.loading').innerHTML = '<div>连接失败，请稍后重试</div><div class="url" style="margin-top:16px">如果持续失败，请直接访问最新地址</div>';
+    var text = await r.text();
+    urls = text.trim().split('\n').filter(function(u){ return u.startsWith('https://'); });
+  } catch(e) {}
+
+  if (!urls.length) {
+    document.querySelector('.loading').innerHTML = '<div>连接失败，请稍后重试</div>';
+    return;
   }
+
+  // Try each URL with a 5s timeout
+  for (var i = 0; i < urls.length; i++) {
+    document.getElementById('status').textContent = '正在连接... (' + (i+1) + '/' + urls.length + ')';
+    document.getElementById('url').textContent = urls[i];
+
+    try {
+      var controller = new AbortController();
+      var timeout = setTimeout(function(){ controller.abort(); }, 5000);
+      var resp = await fetch(urls[i] + '/_stcore/health', { signal: controller.signal, cache: 'no-cache' });
+      clearTimeout(timeout);
+      if (resp.ok) {
+        location.replace(urls[i]);
+        return;
+      }
+    } catch(e) {}
+  }
+
+  // All failed, try first URL anyway
+  document.getElementById('status').textContent = '连接较慢，正在跳转...';
+  location.replace(urls[0]);
 })();
 </script>
 </body>
